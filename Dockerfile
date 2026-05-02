@@ -1,8 +1,16 @@
 FROM oven/bun:1.3.11
 WORKDIR /app
+
+# Install dependencies
 COPY package.json bun.lockb ./
-RUN bun install --frozen-lockfile
+RUN bun install
+
+# Copy source
 COPY src ./src
 COPY tsconfig.json .
+
+# Cloud Run expects PORT env var
+ENV PORT=8080
 EXPOSE 8080
-CMD ["bun", "src/index.ts"]
+
+CMD ["bun", "run", "src/index.ts"]
