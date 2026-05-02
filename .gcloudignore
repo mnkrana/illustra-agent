@@ -2,7 +2,9 @@ node_modules
 *.md
 .git
 .env
+.env.*
+!.env.example
 .DS_Store
 *.log
-Dockerfile
-.gcloudignore
+env.yaml
+.husky/
