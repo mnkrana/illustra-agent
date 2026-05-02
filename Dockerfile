@@ -2,7 +2,7 @@ FROM oven/bun:1.3.11
 WORKDIR /app
 
 # Install dependencies
-COPY package.json bun.lockb ./
+COPY package.json ./
 RUN bun install
 
 # Copy source

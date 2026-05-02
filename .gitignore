@@ -14,3 +14,4 @@ coverage/
 *.swo
 env.yaml
 .husky/
+test-a2a-prod.sh
