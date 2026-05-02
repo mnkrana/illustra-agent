@@ -1,0 +1,8 @@
+node_modules
+*.md
+.git
+.env
+.DS_Store
+*.log
+Dockerfile
+.gcloudignore
