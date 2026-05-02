@@ -1,171 +1,153 @@
-# Illustra-ts: Image Generation Agent (TypeScript)
+# Illustra TypeScript Agent
 
-A TypeScript-based image generation agent using **LangChain.js** with native **A2A Protocol** and **A2UI** support via `@a2a-js/sdk`.
+A TypeScript implementation of the Illustra AI Image Generation Agent using LangChain and the A2A (Agent-to-Agent) protocol. Deployed as a Cloud Run service.
 
 ## Features
 
-- **Image Generation**: Uses Stability AI to generate images from text prompts
-- **LangChain Agent**: Simplified agent orchestration with `createAgent`
-- **A2A Protocol**: Native Agent-to-Agent communication via `@a2a-js/sdk`
-- **A2UI Support**: Generates rich UI responses using A2UI JSON format
-- **No Proxy Needed**: Unlike the Go version, this uses standard A2A SDK
-- **Bun Runtime**: Fast TypeScript execution with native Bun support
+- **LangChain Integration**: Uses Google Gemini with tool-calling capabilities
+- **Stability AI**: Generates high-quality images using Stable Diffusion XL
+- **A2A Protocol**: Implements Agent Card discovery and JSON-RPC messaging
+- **A2UI Support**: Returns image responses in A2UI format with GCS URLs
+- **GCS Storage**: Uploads generated images to Google Cloud Storage
+- **CORS Enabled**: Ready for direct frontend integration
 
 ## Prerequisites
 
-- **Bun** (v1.0.0+) - Fast TypeScript runtime
-- **Google API Key** (Gemini)
-- **Stability AI API Key**
-- **Google Cloud Storage bucket**
+- [Bun](https://bun.sh) runtime
+- Google Cloud project with GCS bucket
+- Stability AI API key
+- Google Gemini API key
 
-## Setup
+## Quick Start
 
-```bash
-# Install dependencies
-bun install
+1. **Clone and install**:
+   ```bash
+   git clone https://github.com/mnkrana/illustra-ts.git
+   cd illustra-ts
+   bun install
+   ```
 
-# Configure environment
-cp .env.example .env  # Or copy from illustra/.env
-# Edit .env with your API keys
-```
+2. **Set up environment variables**:
+   Create a `.env` file:
+   ```env
+   GEMINI_API_KEY=your_gemini_api_key
+   STABILITY_API_KEY=your_stability_api_key
+   GCS_BUCKET_NAME=illustra
+   GOOGLE_CLOUD_PROJECT=your_project_id
+   ```
 
-## Environment Variables
+3. **Run locally**:
+   ```bash
+   bun run src/index.ts
+   ```
+   Server starts on `http://localhost:8080`
 
-Create a `.env` file with:
+## API Endpoints
 
-```
-GOOGLE_API_KEY=your_gemini_api_key
-STABILITY_KEY=your_stability_ai_key
-GCS_BUCKET_NAME=your_gcs_bucket_name
-PORT=8080  # Optional, defaults to 8080
-```
+- `GET /health` - Health check
+- `GET /.well-known/agent-card.json` - A2A Agent Card discovery
+- `POST /a2a/invoke` - A2A JSON-RPC endpoint
 
-## Running Locally
-
-### Start the A2A Server
-
-```bash
-bun src/index.ts
-```
-
-The server will start on `http://localhost:8080` with:
-- A2A JSON-RPC endpoint: `http://localhost:8080/a2a/invoke`
-- Agent Card discovery: `http://localhost:8080/.well-known/agent-card.json`
-- Health check: `http://localhost:8080/health`
-
-## Testing
-
-### Test Normal API (Health & Discovery)
-
-```bash
-./test.sh
-```
-
-This will:
-1. Check server health
-2. Fetch Agent Card (A2A discovery)
-
-### Test A2A Protocol
-
-```bash
-./test-a2a.sh
-```
-
-This will:
-1. Fetch the Agent Card
-2. Send an A2A message to generate an image
-3. Verify A2UI extension in response
-4. Display the generated image URL
-
-## Project Structure
-
-```
-illustra-ts/
-├── src/
-│   ├── index.ts                # Entry point - starts A2A server
-│   ├── agent/
-│   │   ├── index.ts             # Agent exports
-│   │   ├── illustra_agent.ts    # LangChain agent definition
-│   │   └── tools/
-│   │       └── stability_tool.ts  # Stability AI image generation tool
-│   ├── a2a/
-│   │   ├── agent_card.ts        # A2A AgentCard definition
-│   │   ├── executor.ts          # AgentExecutor wrapping LangChain
-│   │   └── server.ts            # A2A Express server setup
-│   └── utils/
-│       ├── env.ts               # Environment variable loading
-│       └── a2ui.ts             # A2UI extension helpers
-├── .env                        # Environment variables (copied from illustra/)
-├── package.json                 # Dependencies (Bun format)
-├── tsconfig.json                # TypeScript configuration
-├── biome.json                  # Linter configuration
-├── bun.lock                    # Bun lockfile
-├── Makefile                    # Cloud Run deployment
-├── test.sh                     # Normal API test script
-├── test-a2a.sh                # A2A protocol test script
-└── README.md                  # This file
-```
-
-## Key Dependencies
-
-- **@langchain/core**: Core LangChain abstractions
-- **@langchain/google-genai**: Google Gemini integration
-- **zod**: Schema validation for tool definitions
-- **dotenv**: Environment variable management
-- **@a2a-js/sdk**: A2A Protocol SDK
-- **express**: Web server framework
-- **uuid**: Unique ID generation
-
-## Comparison with Other Versions
-
-| Feature | Go (`illustra/`) | Python (`illustra-py/`) | TypeScript (`illustra-ts`) |
-|---------|-------------------|------------------------|---------------------------|
-| Framework | ADK-Go + custom proxy | ADK-Python | **LangChain.js** |
-| A2A Support | Via custom proxy (309 lines) | Native in ADK | **@a2a-js/sdk** (standard) |
-| A2UI Support | Manual in proxy | Via a2ui-agent-sdk | **Native in LangChain** |
-| Code Complexity | ~400 lines + proxy | ~150 lines | **~200 lines** |
-| Runtime | Go binary | Python venv | **Bun (fast)** |
-
-## Deployment
-
-### Deploy to Google Cloud Run
-
-```bash
-make deploy
-```
-
-This deploys the agent to Cloud Run with:
-- Region: `asia-south1`
-- Public access (`--allow-unauthenticated`)
-- Environment variables from `.env`
-
-## A2A Protocol Usage
-
-### Discover Agent
-
-```bash
-curl http://localhost:8080/.well-known/agent-card.json
-```
-
-### Send A2A Message (JSON-RPC)
+### Example: Generate Image
 
 ```bash
 curl -X POST http://localhost:8080/a2a/invoke \
   -H "Content-Type: application/json" \
   -d '{
     "jsonrpc": "2.0",
+    "id": 1,
     "method": "message/send",
     "params": {
       "message": {
-        "messageId": "msg-001",
         "role": "user",
-        "parts": [{"kind": "text", "text": "a beautiful sunset over the ocean"}]
+        "parts": [{"type": "text", "text": "A cute cat"}]
       }
-    },
-    "id": 1
+    }
   }'
 ```
 
+Response (A2UI format):
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "role": "assistant",
+    "parts": [{
+      "kind": "data",
+      "data": {
+        "type": "Image",
+        "props": {
+          "url": "https://storage.googleapis.com/illustra/images/1234567890.png",
+          "alt": "A cute cat"
+        }
+      }
+    }],
+    "messageId": "uuid"
+  }
+}
+```
+
+## Project Structure
+
+```
+illustra-ts/
+├── src/
+│   ├── index.ts                    # Entry point
+│   ├── a2a/
+│   │   └── server.ts              # A2A server with CORS
+│   ├── agent/
+│   │   ├── illustra_agent.ts      # LangChain agent
+│   │   └── tools/
+│   │       └── stability_tool.ts  # Stability AI tool
+│   └── utils/
+│       └── storage.ts             # GCS upload utility
+├── package.json
+├── Dockerfile
+└── .gcloudignore
+```
+
+## Environment Variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GEMINI_API_KEY` | Yes | Google Gemini API key |
+| `STABILITY_API_KEY` | Yes | Stability AI API key |
+| `GCS_BUCKET_NAME` | Yes | GCS bucket for image storage |
+| `GOOGLE_CLOUD_PROJECT` | Yes | GCP project ID |
+| `PORT` | No | Server port (default: 8080, set by Cloud Run) |
+
+## Deployment
+
+Deploy to Google Cloud Run:
+
+```bash
+gcloud run deploy illustra-ts \
+  --source . \
+  --region asia-south1 \
+  --port 8080 \
+  --timeout=300 \
+  --allow-unauthenticated \
+  --set-env-vars="GCS_BUCKET_NAME=illustra,GOOGLE_CLOUD_PROJECT=your_project_id" \
+  --set-secrets="GEMINI_API_KEY=gemini-api-key:latest,STABILITY_API_KEY=stability-api-key:latest"
+```
+
+## Architecture
+
+```
+User → Illustra UI (Express + Tailwind)
+         ↓ /api/generate
+       Illustra Agent (LangChain + Gemini)
+         ↓ tool call
+       Stability AI (image generation)
+         ↓ upload
+       GCS Bucket → Public URL
+```
+
+## Related Projects
+
+- [Illustra UI](https://github.com/mnkrana/illustra-ui) - Web interface for this agent
+
 ## License
 
-Apache License 2.0
+MIT
